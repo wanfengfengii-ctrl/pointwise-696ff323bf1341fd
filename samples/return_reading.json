@@ -1,0 +1,16 @@
+{
+  "manual": "return-workshop",
+  "sections": [
+    {"section": "main", "sentences": ["停一停", "继续读", "停一停", "继续读"]},
+    {"section": "long-main", "sentences": ["停一停", "继续读", "停一停", "继续读", "停一停", "继续读", "停一停", "继续读"]},
+    {"section": "aside-a", "sentences": ["看看边栏。", "读完这一页。"], "note": {"position": 2, "text": "带读时用手指出边栏。"}},
+    {"section": "aside-b", "sentences": ["请看另一幅图。"]}
+  ],
+  "cases": [
+    {"name": "一纸一条", "main": "main", "papers": 1, "slips": 1, "routes": [[1, "aside-a", 2], [3, "aside-a", 4]], "issuable": true},
+    {"name": "两纸零条", "main": "main", "papers": 2, "slips": 0, "routes": [[1, "aside-a", 2], [3, "aside-a", 4]], "issuable": true},
+    {"name": "一纸零条", "main": "main", "papers": 1, "slips": 0, "routes": [[1, "aside-a", 2], [3, "aside-a", 4]], "issuable": false},
+    {"name": "同回位共纸", "main": "main", "papers": 1, "slips": 0, "routes": [[1, "aside-a", 4], [3, "aside-a", 4]], "issuable": true},
+    {"name": "跨附读稿共条", "main": "long-main", "papers": 2, "slips": 1, "routes": [[1, "aside-a", 2], [3, "aside-a", 4], [5, "aside-b", 4], [7, "aside-b", 6]], "issuable": true}
+  ]
+}

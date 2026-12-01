@@ -1,0 +1,5 @@
+[
+  {"manual": "workshop", "section": "reading", "sentences": ["请先坐好", "打开手册", "找到这一页", "我们一起读"]},
+  {"manual": "workshop", "section": "practice", "sentences": ["请慢慢读", "请慢慢读", "读完举手"]},
+  {"manual": "workshop", "section": "empty", "sentences": []}
+]
