@@ -58,10 +58,19 @@ def render_print_view(edition: SealedEdition, *, print_page: bool = False) -> st
     payload = edition.payload
     content = render_reading_text(payload.sentences, build_choices(payload.sentences), payload.placed)
     root = f'/editions/{edition.number}'
-    control = f'<a href="{root}">返回签样</a>' if print_page else f'<a href="{root}/print">打开打印页</a>'
+    return_link = f'<a href="{root}">返回签样</a>' if print_page else f'<a href="{root}/print">打开打印页</a>'
+    return_reading_link = f'<a href="{root}/return-reading">单层附读发行</a>'
+    entry_section = ''
+    if not print_page:
+        entry_section = (
+            '<section class="return-entry"><h2>附读发行</h2>'
+            '<p>两处「停一停」可各领同册已签附样，并按本印样的独立句次指定回位；'
+            '附纸与回条按当班额度安排，签出后按发行号重印领件表与各件。</p>'
+            f'<p><a class="button-link" href="{root}/return-reading">进入附读编排页</a></p></section>'
+        )
     return (
-        f'<nav class="screen"><a href="{payload.key.path}">当前校样</a> {control}</nav>'
+        f'<nav class="screen"><a href="{payload.key.path}">当前校样</a> {return_link} {return_reading_link}</nav>'
         f'<h1 id="edition" data-number="{edition.number}">领读印样 {edition.number}</h1>'
         f'<p>{escape(payload.key.manual)} / {escape(payload.key.section)} · '
-        f'<a href="/proofs/{payload.proof_id}">签存校样 {payload.proof_id}</a></p>{content}'
+        f'<a href="/proofs/{payload.proof_id}">签存校样 {payload.proof_id}</a></p>{content}{entry_section}'
     )

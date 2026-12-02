@@ -17,49 +17,19 @@ from proof.forms import (
     parse_editorial_form, render_annotation_form, render_control_form, render_intake_form,
     render_relocation_form, render_replace_form,
 )
+from proof.layout import document as _document, receipt_paragraph as _receipt
+from return_reading.web import (
+    confirm_issue as confirm_return_issue,
+    get_return_reading_page,
+    preview_return_reading,
+    render_return_entry_page,
+    submit_return as submit_return_report,
+)
 from review.intake import submit_annotation
 from review.relocate import relocate_annotation
 from revision.commit import connect_database, initialize_database
 from revision.replace import replace_sentences
 from revision.withdraw import withdraw_replacement
-
-
-_STYLE = '''
-:root { color-scheme: light; font-family: system-ui, sans-serif; color: #172f2c; background: #f4f5ee; }
-body { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.65; }
-main { background: #fff; border: 1px solid #ccd9cd; border-radius: .75rem; padding: clamp(1rem, 4vw, 2.5rem); }
-a { color: #225746; text-underline-offset: .18em; }
-h1, h2 { line-height: 1.25; }
-nav a { margin-inline-end: 1rem; }
-form { margin: .75rem 0; padding: .75rem; border: 1px solid #d1ded4; border-radius: .4rem; }
-label { display: block; margin: .4rem 0; }
-input, select, textarea, button { font: inherit; box-sizing: border-box; }
-input, select, textarea { display: block; width: 100%; max-width: 100%; padding: .3rem; }
-button { cursor: pointer; background: #235848; color: #fff; border: 0; border-radius: .25rem; padding: .4rem .9rem; }
-.reading { list-style: none; padding: 0; }
-.reading > li { border-block-end: 1px solid #e1e8dd; padding: .45rem 0; }
-.line-number { color: #346153; margin-inline-end: .7rem; }
-p.sentence { display: inline; font-size: 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.origin { display: block; font-size: .88rem; color: #34524a; overflow-wrap: anywhere; }
-.gap-label { margin: 0; color: #34524a; }
-.annotations { margin-block: .25rem; }
-.annotations span:first-child, [data-pending] { white-space: pre-wrap; overflow-wrap: anywhere; }
-#receipt { padding: .5rem .75rem; background: #e4f2e6; border-inline-start: .25rem solid #346153; }
-@media print { :root { background: #fff; } main { border: 0; padding: 0; } .screen { display: none; } li { break-inside: avoid; } }
-'''
-
-
-def _document(title: str, content: str) -> str:
-    return (
-        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>{escape(title)}</title><style>{_STYLE}</style></head>'
-        f'<body><main>{content}</main></body></html>'
-    )
-
-
-def _receipt(result: str, number: int, label: str) -> str:
-    return f'<p id="receipt" data-result="{escape(result)}" data-number="{number}">{label}</p>'
 
 
 def _revision_list(view: ProofView) -> str:
@@ -184,9 +154,17 @@ class WorkshopRequestHandler(BaseHTTPRequestHandler):
             return 200, _render_proof(open_current_proof(conn, SectionKey(*parts[1:])))
         if len(parts) == 2 and parts[0] == 'proofs':
             return 200, _render_proof(open_historical_proof(conn, _number(parts[1])))
-        if parts[0] == 'editions' and (len(parts) == 2 or len(parts) == 3 and parts[2] == 'print'):
-            edition = read_sealed_edition(conn, _number(parts[1]))
-            return 200, _document('领读印样', render_print_view(edition, print_page=len(parts) == 3))
+        if parts[0] == 'editions':
+            if len(parts) == 2:
+                edition = read_sealed_edition(conn, _number(parts[1]))
+                return 200, _document('领读印样', render_print_view(edition, print_page=False))
+            if len(parts) == 3 and parts[2] == 'print':
+                edition = read_sealed_edition(conn, _number(parts[1]))
+                return 200, _document('领读印样', render_print_view(edition, print_page=True))
+            if len(parts) == 3 and parts[2] == 'return-reading':
+                return 200, render_return_entry_page(conn, _number(parts[1]))
+        if parts[0] in ('return-readings', 'return-receipts'):
+            return get_return_reading_page(conn, parts)
         raise NotFound('找不到该页面')
 
     def _read_form(self, fields):
@@ -204,6 +182,18 @@ class WorkshopRequestHandler(BaseHTTPRequestHandler):
             section = import_section(conn, key, data['text'].splitlines())
             receipt = _receipt('imported', section.id, '初稿节已建立。')
             return 201, _render_proof(open_current_proof(conn, key), receipt)
+        if len(parts) == 4 and parts[0] == 'editions' and parts[2] == 'return-reading':
+            main_number = _number(parts[1])
+            if parts[3] == 'preview':
+                data = self._read_form(('papers', 'slips', 'routes'))
+                return preview_return_reading(conn, main_number, data)
+            if parts[3] == 'issue':
+                data = self._read_form(('preview',))
+                return confirm_return_issue(conn, data['preview'])
+            raise NotFound('找不到该操作')
+        if len(parts) == 3 and parts[0] == 'return-readings' and parts[2] == 'returns':
+            data = self._read_form(('entry', 'paper', 'slip', 'actual'))
+            return submit_return_report(conn, _number(parts[1]), data)
         if len(parts) != 4 or parts[0] != 'sections' or parts[3] not in _FIELDS:
             raise NotFound('找不到该操作')
         key = SectionKey(*parts[1:3])

@@ -87,4 +87,25 @@ CREATE TABLE IF NOT EXISTS editions (
     payload TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS return_issues (
+    id INTEGER PRIMARY KEY,
+    main_edition_id INTEGER NOT NULL REFERENCES editions(id),
+    paper_quota INTEGER NOT NULL CHECK (paper_quota >= 0),
+    slip_quota INTEGER NOT NULL CHECK (slip_quota >= 0),
+    plan_payload TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS return_receipts (
+    id INTEGER PRIMARY KEY,
+    issue_id INTEGER NOT NULL REFERENCES return_issues(id),
+    entry_sentence_id INTEGER NOT NULL,
+    paper_no INTEGER NOT NULL,
+    slip_no INTEGER,
+    actual_sentence_id INTEGER NOT NULL,
+    result_payload TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS return_receipts_issue ON return_receipts(issue_id, id);
+
 COMMIT;
